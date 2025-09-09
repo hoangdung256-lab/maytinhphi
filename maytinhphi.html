@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Siêu máy tính Dũng Trà Thái - Phiên bản thông minh</title>
+<style>
+  :root{
+    --green:#4CAF50; --green-dark:#2e7d32; --bg:#f3f4f6; --card:#fff;
+  }
+  *{box-sizing:border-box}
+  body{font-family:Inter, Arial, Helvetica, sans-serif; margin:18px; background:var(--bg); color:#111}
+  .wrapper{display:flex; gap:18px; justify-content:center; align-items:flex-start; flex-wrap:wrap}
+  .container{background:var(--card); border:2px solid var(--green); border-radius:14px; box-shadow:0 6px 20px rgba(0,0,0,0.08); overflow:hidden; min-width:320px; max-width:460px; flex:1}
+  .fee.container{max-width:520px; background:url('nenche.jpg') center/cover no-repeat}
+  .inner{background:rgba(255,255,255,0.95); padding:18px}
+  .header{display:flex; align-items:center; gap:10px; justify-content:center}
+  .header img{width:44px}
+  .header h2{margin:0; color:var(--green-dark); font-size:18px}
+  .subtitle{font-size:13px; color:#444; text-align:center; margin:10px 0 14px}
+  label{display:block; font-size:13px; color:#333; margin:6px 0 4px}
+  .field{margin-bottom:8px}
+  input[type="text"], input[type="number"], select{
+    width:100%; padding:10px 12px; font-size:16px; border-radius:8px; border:2px solid var(--green); outline:none; text-align:right;
+    transition:box-shadow .15s, border-color .15s; background:#fff;
+  }
+  input:focus{box-shadow:0 0 8px rgba(76,175,80,0.15); border-color:var(--green-dark)}
+  .row{display:flex; gap:10px}
+  .row > *{flex:1}
+  .btn{padding:10px 14px;border-radius:8px;border:none;background:var(--green);color:#fff;cursor:pointer;font-weight:600}
+  .btn.ghost{background:#fff;color:var(--green);border:2px solid var(--green)}
+  .btn.danger{background:#e53935}
+  .result{margin-top:10px;font-weight:700;color:var(--green-dark)}
+  .muted{color:#666;font-weight:600}
+  .error{color:#e53935;font-weight:700}
+
+  /* Right calc */
+  .calc-display{padding:8px; border:2px solid var(--green); border-radius:8px; background:#fafafa; min-height:72px}
+  .expr{font-size:14px;color:#666;text-align:right; min-height:18px}
+  .ans{font-size:26px;color:#111;text-align:right}
+  .keypad{display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-top:10px}
+  .keypad button{padding:14px; font-size:18px; border-radius:10px; border:2px solid #e9e9e9; background:#fff; cursor:pointer}
+  .keypad button.op{background:#f3fff4; border-color:var(--green)}
+  .keypad button.equal{background:var(--green); color:#fff; border-color:var(--green)}
+  .tools{display:flex; gap:8px; margin-top:12px; flex-wrap:wrap}
+  .expand{margin-top:12px; border-top:1px dashed #e6e6e6; padding-top:12px; display:none}
+  .tabs{display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px}
+  .tab{padding:8px 10px;border-radius:999px;border:2px solid var(--green); cursor:pointer;background:#fff;color:var(--green-dark)}
+  .tab.active{background:var(--green); color:#fff}
+  .panel{display:none}
+  .panel.active{display:block}
+  .unit-grid{display:grid; grid-template-columns:1fr 1fr; gap:8px}
+  .small{font-size:13px;color:#555}
+  /* modal calendar (draggable) */
+  .modal{position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); z-index:9999; width:360px; max-width:95%; background:#fff; border-radius:12px; box-shadow:0 20px 60px rgba(0,0,0,0.25); display:none}
+  .modal .mhead{padding:10px 12px; background:var(--green); color:#fff; border-radius:12px 12px 0 0; cursor:move; display:flex; align-items:center; justify-content:space-between}
+  .modal .mbody{padding:12px; max-height:70vh; overflow:auto}
+  .cal-grid{display:grid; grid-template-columns:repeat(7,1fr); gap:6px; margin-top:8px}
+  .cal-grid .cell{background:#fafafa;border:1px solid #eee;padding:8px;border-radius:8px; min-height:54px; text-align:center}
+  .cal-grid .dow{font-weight:700; background:#f1fff5}
+  .cal-grid .today{border:2px solid var(--green); box-shadow:inset 0 0 0 3px rgba(76,175,80,0.06)}
+  .lunar{font-size:12px;color:#666;margin-top:6px}
+  .modal .mfoot{padding:8px 12px; display:flex; gap:8px; justify-content:flex-end}
+  /* responsive */
+  @media (max-width:920px){ .wrapper{flex-direction:column; align-items:center} .fee.container{max-width:100%} }
+</style>
+</head>
+<body>
+
+<div class="wrapper">
+
+  <!-- LEFT: Máy tính phí (giữ nguyên style, thêm label ngoài ô input) -->
+  <div class="container fee">
+    <div class="inner">
+      <div class="header" style="display:flex; align-items:center; gap:10px;">
+  <a href="https://shopee.vn/dungtrathai" target="_blank">
+    <img src="logo.png" alt="logo" style="width:80px; height:auto;">
+  </a>
+  <h2 style="margin:0;">📱 Máy tính phí Dũng Trà Thái</h2>
+</div>
+     <p class="subtitle small" style="
+  background: linear-gradient(90deg, #FF5733, #FFC300);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  font-weight: bold;
+">
+  (Đây là phiên bản nội bộ được thiết kế bởi Dũng Trà Thái)
+</p>
+
+      <div class="field">
+        <label for="tongTien">Giá niêm yết trên sàn:</label>
+        <input type="text" id="tongTien" inputmode="numeric" placeholder="Nhập Giá đã niêm yết trên sàn" />
+      </div>
+
+      <div class="field">
+        <label for="thucThu">Thực thu (Tiền về túi):</label>
+        <input type="text" id="thucThu" inputmode="numeric" placeholder="Nhập Thực thu số tiền sẽ về tài khoản" />
+      </div>
+
+      <div class="field">
+        <label for="giaBan">Giá muốn bán (nếu nhập sẽ thay Tổng tiền)</label>
+        <input type="text" id="giaBan" inputmode="numeric" placeholder="Nhập Giá muốn bán cho sản phẩm đó" />
+      </div>
+
+      <div class="row">
+        <div>
+          <label for="tyLePhi">% Phí mất (VD: 10)</label>
+          <input type="number" id="tyLePhi" placeholder="% phí" min="0" max="100" />
+        </div>
+        <div>
+          <label for="von">Vốn (để tính lợi nhuận)</label>
+          <input type="text" id="von" inputmode="numeric" placeholder="Nhập vốn (tùy chọn)" />
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="loiNhuan">Lợi nhuận (Tự tính: Thực thu - Vốn)</label>
+        <input type="text" id="loiNhuan" readonly placeholder="Lợi nhuận sẽ hiển thị" />
+      </div>
+
+      <div class="row" style="margin-top:8px">
+        <button class="btn" id="copyFeeBtn">Copy kết quả</button>
+        <button class="btn ghost" id="resetFeeBtn">Reset</button>
+      </div>
+      <div id="resultPhi" class="result"></div>
+<p style="
+  text-align: center;
+  font-size: 12px;
+  color: #888;
+  margin-top: 20px;
+">
+  © Copyright by Dungtrathai 2025
+</p>
+    </div>
+  </div>
+
+  <!-- RIGHT: Máy tính cá nhân -->
+  <div class="container">
+    <div class="inner">
+      <div class="header" style="display:flex; align-items:center; gap:10px;">
+  <a href="https://shopee.vn/dungtrathai" target="_blank">
+    <img src="logo.png" alt="logo" style="width:80px; height:auto;">
+  </a>
+<h2>🧮 Máy tính cá nhân</h2></div>
+
+      <div class="calc-display">
+        <div id="expr" class="expr"></div>
+        <div id="ans" class="ans">0</div>
+      </div>
+
+      <div class="keypad" id="keypad">
+        <button class="btn ghost" onclick="calcAC()">AC</button>
+        <button class="btn ghost" onclick="calcDEL()">DEL</button>
+        <button class="op" onclick="press('%')">%</button>
+        <button class="op" onclick="press('÷')">÷</button>
+
+        <button onclick="press('7')">7</button>
+        <button onclick="press('8')">8</button>
+        <button onclick="press('9')">9</button>
+        <button class="op" onclick="press('×')">×</button>
+
+        <button onclick="press('4')">4</button>
+        <button onclick="press('5')">5</button>
+        <button onclick="press('6')">6</button>
+        <button class="op" onclick="press('−')">−</button>
+
+        <button onclick="press('1')">1</button>
+        <button onclick="press('2')">2</button>
+        <button onclick="press('3')">3</button>
+        <button class="op" onclick="press('+')">+</button>
+
+        <button class="ghost" onclick="toggleSign()">±</button>
+        <button onclick="press('0')">0</button>
+        <button onclick="press('.')">.</button>
+        <button class="equal" onclick="calculate()">=</button>
+      </div>
+
+      <div class="tools">
+        <button class="btn" id="toggleExpandBtn">Mở rộng</button>
+        <button class="btn ghost" id="openCalendarBtn">Lịch</button>
+      </div>
+
+      <!-- Expand area -->
+      <div id="expand" class="expand">
+        <div class="tabs" id="tabs">
+          <button class="tab active" data-target="tab-currency">Tiền tệ</button>
+          <button class="tab" data-target="tab-length">Chiều dài</button>
+          <button class="tab" data-target="tab-weight">Khối lượng</button>
+          <button class="tab" data-target="tab-temp">Nhiệt độ</button>
+          <button class="tab" data-target="tab-volume">Thể tích</button>
+          <button class="tab" data-target="tab-time">Thời gian</button>
+        </div>
+
+        <!-- Currency -->
+        <div class="panel active" id="tab-currency">
+          <div class="small muted">Tỷ giá cập nhật theo thời gian thực từ exchangerate.host</div>
+          <div class="row" style="margin-top:8px">
+            <select id="curFrom">
+              <option value="VND">VND (Đồng Việt Nam)</option>
+              <option value="USD">USD (Đô la Mỹ)</option>
+              <option value="EUR">EUR (Euro)</option>
+              <option value="JPY">JPY (Yên Nhật)</option>
+            </select>
+            <select id="curTo">
+              <option value="USD">USD (Đô la Mỹ)</option>
+              <option value="VND">VND (Đồng Việt Nam)</option>
+              <option value="EUR">EUR (Euro)</option>
+              <option value="JPY">JPY (Yên Nhật)</option>
+            </select>
+          </div>
+          <div class="unit-grid" style="margin-top:8px">
+            <input id="curAmount" type="number" placeholder="Số lượng" />
+            <input id="curResult" type="text" placeholder="Kết quả" readonly />
+          </div>
+          <div id="rateInfo" class="muted" style="margin-top:8px">Chưa cập nhật</div>
+        </div>
+
+        <!-- Length -->
+        <div class="panel" id="tab-length">
+          <div class="row">
+            <select id="lenFrom"><option value="m">m</option><option value="cm">cm</option><option value="mm">mm</option><option value="km">km</option><option value="in">inch</option><option value="ft">ft</option></select>
+            <select id="lenTo"><option value="cm">cm</option><option value="m">m</option><option value="mm">mm</option><option value="km">km</option><option value="in">inch</option><option value="ft">ft</option></select>
+          </div>
+          <div class="unit-grid" style="margin-top:8px"><input id="lenAmount" type="number" placeholder="Giá trị" /><input id="lenResult" type="text" readonly /></div>
+        </div>
+
+        <!-- Weight -->
+        <div class="panel" id="tab-weight">
+          <div class="row">
+            <select id="wFrom"><option value="kg">kg</option><option value="g">g</option><option value="mg">mg</option><option value="lb">lb</option><option value="oz">oz</option></select>
+            <select id="wTo"><option value="g">g</option><option value="kg">kg</option><option value="mg">mg</option><option value="lb">lb</option><option value="oz">oz</option></select>
+          </div>
+          <div class="unit-grid" style="margin-top:8px"><input id="wAmount" type="number" placeholder="Giá trị" /><input id="wResult" type="text" readonly /></div>
+        </div>
+
+        <!-- Temp -->
+        <div class="panel" id="tab-temp">
+          <div class="row">
+            <select id="tFrom"><option value="C">°C</option><option value="F">°F</option><option value="K">K</option></select>
+            <select id="tTo"><option value="F">°F</option><option value="C">°C</option><option value="K">K</option></select>
+          </div>
+          <div class="unit-grid" style="margin-top:8px"><input id="tAmount" type="number" placeholder="Nhiệt độ" /><input id="tResult" type="text" readonly /></div>
+        </div>
+
+        <!-- Volume -->
+        <div class="panel" id="tab-volume">
+          <div class="row">
+            <select id="vFrom"><option value="l">l</option><option value="ml">ml</option><option value="m3">m³</option><option value="gal">gal(US)</option></select>
+            <select id="vTo"><option value="ml">ml</option><option value="l">l</option><option value="m3">m³</option><option value="gal">gal(US)</option></select>
+          </div>
+          <div class="unit-grid" style="margin-top:8px"><input id="vAmount" type="number" placeholder="Giá trị" /><input id="vResult" type="text" readonly /></div>
+        </div>
+
+        <!-- Time -->
+        <div class="panel" id="tab-time">
+          <div class="row">
+            <select id="timeFrom"><option value="s">giây</option><option value="min">phút</option><option value="h">giờ</option><option value="day">ngày</option></select>
+            <select id="timeTo"><option value="min">phút</option><option value="s">giây</option><option value="h">giờ</option><option value="day">ngày</option></select>
+          </div>
+          <div class="unit-grid" style="margin-top:8px"><input id="timeAmount" type="number" placeholder="Giá trị" /><input id="timeResult" type="text" readonly /></div>
+        </div>
+      </div>
+<p style="
+  text-align: center;
+  font-size: 12px;
+  color: #888;
+  margin-top: 20px;
+">
+  © Copyright by Dungtrathai 2025
+</p>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Lịch (draggable) -->
+<div id="calModal" class="modal" role="dialog" aria-hidden="true">
+  <div class="mhead" id="modalHead">
+    <div id="modalTitle">Lịch - Dương & Âm</div>
+    <div style="display:flex; gap:8px">
+      <button class="btn ghost" onclick="prevMonthModal()">◀</button>
+      <button class="btn ghost" onclick="nextMonthModal()">▶</button>
+      <button class="btn" onclick="closeCalendar()">Đóng</button>
+    </div>
+  </div>
+  <div class="mbody" id="modalBody">
+    <div style="display:flex; justify-content:space-between; align-items:center">
+      <div class="small muted" id="modalInfo"></div>
+      <div><button class="btn ghost" onclick="goTodayModal()">Hôm nay</button></div>
+    </div>
+    <div style="margin-top:8px; display:flex; gap:8px; align-items:center">
+      <div class="small">Chọn năm/tháng:</div>
+      <select id="modalMonth"></select>
+      <select id="modalYear"></select>
+    </div>
+
+    <div class="cal-grid" id="modalCalGrid"></div>
+  </div>
+  <div class="mfoot">
+    <div class="small muted" style="flex:1">Lịch âm tính bằng thuật toán chuyển đổi phổ biến (được nhúng) — có thể lệch tối thiểu trong trường hợp lịch địa phương hiếm.</div>
+  </div>
+</div>
+
+<script>
+function formatNumberDot(n){
+  if (n===null || n===undefined || n==='') return '';
+  n = Number(n);
+  if (isNaN(n)) return '';
+  let parts = n.toString().split('.');
+  parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  return parts.join('.');
+}
+
+function parseNumberFromInput(s){
+  if (!s) return NaN;
+  return Number(String(s).replace(/[^\d\.\-]/g,''));
+}
+
+// DOM elements
+const els = ['tongTien','thucThu','giaBan','tyLePhi','von','loiNhuan'].reduce((acc,id)=>{
+  acc[id] = document.getElementById(id);
+  return acc;
+}, {});
+
+let lastEdited = null;
+
+// Khi nhập: lưu raw, không format
+function onFocus(e){
+  lastEdited = e.target.id;
+}
+
+function onInput(e){
+  const el = e.target;
+  el.dataset.raw = el.value.replace(/\./g,''); // giữ raw
+  computeFee();
+}
+
+// Khi blur: format hiển thị
+function onBlur(e){
+  const el = e.target;
+  const num = parseNumberFromInput(el.dataset.raw);
+  el.value = formatNumberDot(num);
+  computeFee();
+}
+
+['tongTien','thucThu','giaBan','tyLePhi','von'].forEach(id=>{
+  const el = els[id];
+  el.addEventListener('focus', onFocus);
+  el.addEventListener('input', onInput);
+  el.addEventListener('blur', onBlur);
+});
+
+// Tính toán
+function computeFee(){
+  let t = parseNumberFromInput(els.tongTien.dataset.raw);
+  let th = parseNumberFromInput(els.thucThu.dataset.raw);
+  let g = parseNumberFromInput(els.giaBan.dataset.raw);
+  let v = parseNumberFromInput(els.von.dataset.raw);
+  let p = parseNumberFromInput(els.tyLePhi.value);
+
+  // Logic tính
+  if (lastEdited==='tongTien' || lastEdited==='tyLePhi'){
+    if (!isNaN(t) && !isNaN(p)) th = t*(1-p/100);
+  } else if (lastEdited==='thucThu'){
+    if (!isNaN(t) && !isNaN(th) && t!==0) p = (t-th)/t*100;
+    else if (!isNaN(th) && !isNaN(p) && (1-p/100)!==0) t = th/(1-p/100);
+  } else if (lastEdited==='giaBan'){
+    if (!isNaN(g) && !isNaN(p)) th = g*(1-p/100);
+    t = g;
+  }
+
+  // Cập nhật dataset.raw để tính toán tiếp
+  els.tongTien.dataset.raw = t;
+  els.thucThu.dataset.raw = th;
+  els.giaBan.dataset.raw = g;
+
+  if (!isNaN(p)) els.tyLePhi.value = p.toFixed(2);
+
+  // Lợi nhuận
+  let profit = (!isNaN(th) && !isNaN(v)) ? th-v : (!isNaN(th)? th : '');
+  els.loiNhuan.dataset.raw = profit;
+  els.loiNhuan.value = formatNumberDot(profit);
+
+  // Result text
+  if (!isNaN(t) && !isNaN(th) && t>0){
+    const fee = t-th;
+    const pct = fee/t*100;
+    document.getElementById('resultPhi').innerHTML = `💸 Phí mất: <b>${formatNumberDot(Math.round(fee))} VND</b><br>📊 Tỷ lệ: <b>${pct.toFixed(2)} %</b>`;
+  }
+}
+
+// Reset
+document.getElementById('resetFeeBtn').addEventListener('click', ()=>{
+  Object.values(els).forEach(el=>{ el.value=''; el.dataset.raw=''; });
+  document.getElementById('resultPhi').innerHTML='';
+});
+
+// Copy
+document.getElementById('copyFeeBtn').addEventListener('click', ()=>{
+  const text = document.getElementById('resultPhi').innerText || '';
+  if (!text.trim()){ alert('Chưa có kết quả'); return; }
+  navigator.clipboard.writeText(text).then(()=>alert('Đã copy kết quả'));
+});
+
+/* ------------------------------
+ Calculator (right)
+-------------------------------*/
+const exprEl = document.getElementById('expr');
+const ansEl  = document.getElementById('ans');
+
+function press(ch){
+  // replace unicode minus to ascii later
+  exprEl.textContent += ch;
+}
+function calcAC(){ exprEl.textContent=''; ansEl.textContent='0'; }
+function calcDEL(){ exprEl.textContent = exprEl.textContent.slice(0,-1); }
+function toggleSign(){
+  // add minus in front of last number (simple)
+  let s = exprEl.textContent;
+  if (!s) { exprEl.textContent = '-'; return; }
+  // find last number
+  const m = s.match(/(-?\d+(\.\d+)?)$/);
+  if (!m){ exprEl.textContent = '-' + s; return; }
+  const num = m[0]; const pre = s.slice(0, s.length - num.length);
+  if (num.startsWith('-')) exprEl.textContent = pre + num.slice(1); else exprEl.textContent = pre + '-' + num;
+}
+function safeEvalExpression(exp){
+  if (!exp) return 0;
+  // map operators
+  exp = exp.replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-');
+  // convert percent like '50%' -> (50/100)
+  exp = exp.replace(/(\d+(\.\d+)?)%/g,'($1/100)');
+  // validate
+  if (!/^[0-9+\-*/().\s]*$/.test(exp)) throw new Error('Invalid expression');
+  // eval
+  return Function('"use strict";return ('+exp+')')();
+}
+function calculate(){
+  try{
+    const v = safeEvalExpression(exprEl.textContent);
+    ansEl.textContent = (Number.isFinite(v) ? String(v) : 'Error');
+  }catch(e){ ansEl.textContent = 'Error'; }
+}
+
+/* ------------------------------
+ Expand tabs (units)
+-------------------------------*/
+document.getElementById('toggleExpandBtn').addEventListener('click', ()=>{
+  const ex = document.getElementById('expand');
+  ex.style.display = (ex.style.display === 'block') ? 'none' : 'block';
+});
+document.getElementById('tabs').addEventListener('click', (ev)=>{
+  if (!ev.target.classList.contains('tab')) return;
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  ev.target.classList.add('active');
+  document.getElementById(ev.target.dataset.target).classList.add('active');
+});
+
+/* Unit conversions */
+const lenBase = { m:1, cm:0.01, mm:0.001, km:1000, in:0.0254, ft:0.3048 };
+const wBase = { kg:1, g:0.001, mg:0.000001, lb:0.45359237, oz:0.028349523125 };
+const vBase = { l:1, ml:0.001, m3:1000, gal:3.785411784 };
+const timeBase = { s:1, min:60, h:3600, day:86400 };
+
+function convertLen(){ const a=Number(document.getElementById('lenAmount').value); const f=document.getElementById('lenFrom').value; const t=document.getElementById('lenTo').value; const out=document.getElementById('lenResult'); if(isNaN(a)){out.value='';return;} const meters=a*lenBase[f]; out.value=(meters/lenBase[t])+' '+t; }
+function convertW(){ const a=Number(document.getElementById('wAmount').value); const f=document.getElementById('wFrom').value; const t=document.getElementById('wTo').value; const out=document.getElementById('wResult'); if(isNaN(a)){out.value='';return;} const kg=a*wBase[f]; out.value=(kg/wBase[t])+' '+t; }
+function convertT(){ const a=Number(document.getElementById('tAmount').value); const f=document.getElementById('tFrom').value; const t=document.getElementById('tTo').value; const out=document.getElementById('tResult'); if(isNaN(a)){out.value='';return;} let K; if(f==='C') K=a+273.15; else if(f==='F') K=(a-32)*5/9+273.15; else K=a; let res; if(t==='C') res=K-273.15; else if(t==='F') res=(K-273.15)*9/5+32; else res=K; out.value=res.toFixed(2)+' °'+t; }
+function convertV(){ const a=Number(document.getElementById('vAmount').value); const f=document.getElementById('vFrom').value; const t=document.getElementById('vTo').value; const out=document.getElementById('vResult'); if(isNaN(a)){out.value='';return;} const L=a*vBase[f]; out.value=(L/vBase[t])+' '+t; }
+function convertTime(){ const a=Number(document.getElementById('timeAmount').value); const f=document.getElementById('timeFrom').value; const t=document.getElementById('timeTo').value; const out=document.getElementById('timeResult'); if(isNaN(a)){out.value='';return;} const s=a*timeBase[f]; out.value=(s/timeBase[t])+' '+t; }
+
+document.getElementById('lenAmount').addEventListener('input', convertLen);
+['lenFrom','lenTo'].forEach(id=>document.getElementById(id).addEventListener('change', convertLen));
+document.getElementById('wAmount').addEventListener('input', convertW);
+['wFrom','wTo'].forEach(id=>document.getElementById(id).addEventListener('change', convertW));
+document.getElementById('tAmount').addEventListener('input', convertT);
+['tFrom','tTo'].forEach(id=>document.getElementById(id).addEventListener('change', convertT));
+document.getElementById('vAmount').addEventListener('input', convertV);
+['vFrom','vTo'].forEach(id=>document.getElementById(id).addEventListener('change', convertV));
+document.getElementById('timeAmount').addEventListener('input', convertTime);
+['timeFrom','timeTo'].forEach(id=>document.getElementById(id).addEventListener('change', convertTime));
+
+/* ------------------------------
+ Currency live rates (exchangerate.host)
+-------------------------------*/
+let rates = null;
+async function fetchRates(base='USD', symbols='VND,EUR,JPY,USD'){
+  try{
+    document.getElementById('rateInfo').textContent = 'Đang tải tỷ giá...';
+    const res = await fetch(`https://api.exchangerate.host/latest?base=${base}&symbols=${symbols}`);
+    const data = await res.json();
+    if (!data || !data.rates) throw new Error('No data');
+    rates = data.rates;
+    document.getElementById('rateInfo').textContent = `Cập nhật: base=${data.base} • ${Object.entries(rates).map(([k,v])=>`${k}=${v}`).join(' • ')}`;
+    convertCurrency(); // auto calc if input present
+  }catch(err){
+    document.getElementById('rateInfo').textContent = 'Không tải được tỷ giá (kiểm tra internet)';
+    rates = null;
+  }
+}
+document.getElementById('curAmount').addEventListener('input', convertCurrency);
+document.getElementById('curFrom').addEventListener('change', convertCurrency);
+document.getElementById('curTo').addEventListener('change', convertCurrency);
+
+function convertCurrency(){
+  const from = document.getElementById('curFrom').value;
+  const to = document.getElementById('curTo').value;
+  const amt = Number(document.getElementById('curAmount').value);
+  const out = document.getElementById('curResult');
+  if (isNaN(amt) || !rates){
+    out.value = '';
+    return;
+  }
+  // if rates base is USD maybe; simpler: convert via USD if needed
+  // try to compute via rates object: rates gives base we requested
+  // we'll fetch base USD for simplicity in fetchRates
+  const base = 'USD';
+  // build mapping: rateMap[currency] = how many base per unit? our rates are rates[currency] = 1 base -> x currency
+  // when base = USD, rates['VND'] = VND per USD
+  const r = rates;
+  if (!r) { out.value=''; return; }
+  // convert from->to via USD base
+  // first convert from -> USD: if from==base then valUSD=amt; else valUSD = amt / rate[from]
+  let valUSD = amt;
+  if (from !== base){
+    if (!r[from]) { out.value='N/A'; return; }
+    valUSD = amt / r[from];
+  }
+  // then to -> currency
+  let res = valUSD;
+  if (to !== base){
+    if (!r[to]) { out.value='N/A'; return; }
+    res = valUSD * r[to];
+  }
+  // format result
+  if (to === 'VND') out.value = formatNumberDot(Math.round(res)) + ' VND'; else out.value = res.toFixed(4) + ' ' + to;
+}
+
+// fetch rates initially when user opens expand (but also prefetch now)
+fetchRates('USD','VND,EUR,JPY,USD');
+
+/* ------------------------------
+ Calendar modal (draggable) + Lunar conversion
+-------------------------------*/
+const modal = document.getElementById('calModal');
+const modalHead = document.getElementById('modalHead');
+const modalGrid = document.getElementById('modalCalGrid');
+const modalInfo = document.getElementById('modalInfo');
+const modalMonth = document.getElementById('modalMonth');
+const modalYear = document.getElementById('modalYear');
+
+let modalView = new Date(); // current viewing month
+
+// fill selects
+(function initMonthYearSelect(){
+  for (let m=0;m<12;m++){ const o=document.createElement('option'); o.value=m; o.textContent = `${m+1}`; modalMonth.appendChild(o); }
+  const yearNow = new Date().getFullYear();
+  for (let y=yearNow-5; y<=yearNow+5; y++){ const o=document.createElement('option'); o.value=y; o.textContent=y; modalYear.appendChild(o); }
+})();
+
+document.getElementById('openCalendarBtn').addEventListener('click', openCalendar);
+function openCalendar(){ modal.style.display='block'; modalView = new Date(); modalMonth.value = modalView.getMonth(); modalYear.value = modalView.getFullYear(); renderModalCalendar(); }
+
+// navigation
+function prevMonthModal(){ modalView = new Date(modalView.getFullYear(), modalView.getMonth()-1, 1); modalMonth.value = modalView.getMonth(); modalYear.value = modalView.getFullYear(); renderModalCalendar(); }
+function nextMonthModal(){ modalView = new Date(modalView.getFullYear(), modalView.getMonth()+1, 1); modalMonth.value = modalView.getMonth(); modalYear.value = modalView.getFullYear(); renderModalCalendar(); }
+function goTodayModal(){ modalView = new Date(); modalMonth.value = modalView.getMonth(); modalYear.value = modalView.getFullYear(); renderModalCalendar(); }
+function closeCalendar(){ modal.style.display='none'; }
+
+// render
+function renderModalCalendar(){
+  const y = Number(modalYear.value);
+  const m = Number(modalMonth.value);
+  modalView = new Date(y,m,1);
+  document.getElementById('modalTitle').textContent = `Lịch ${m+1}/${y}`;
+  modalInfo.textContent = `Ngày hiện tại: ${new Date().toLocaleString()}`;
+  modalGrid.innerHTML = '';
+  // dows
+  const dows = ['T2','T3','T4','T5','T6','T7','CN'];
+  dows.forEach(d=>{ const el=document.createElement('div'); el.className='cell dow'; el.textContent=d; modalGrid.appendChild(el); });
+  // first day
+  const first = new Date(y,m,1);
+  const start = (first.getDay()+6)%7;
+  for (let i=0;i<start;i++){ const blank=document.createElement('div'); blank.className='cell'; blank.style.visibility='hidden'; modalGrid.appendChild(blank); }
+  const days = new Date(y, m+1, 0).getDate();
+  const today = new Date();
+  for (let d=1; d<=days; d++){
+    const cell = document.createElement('div'); cell.className='cell';
+    if (today.getFullYear()===y && today.getMonth()===m && today.getDate()===d) cell.classList.add('today');
+    const solar = document.createElement('div'); solar.textContent=d;
+    const lunar = document.createElement('div'); lunar.className='lunar';
+    const lunarTxt = solar2lunar(y, m+1, d); // returns {day,month,year,leap}
+    lunar.textContent = lunarTxt.day + '/' + lunarTxt.month + (lunarTxt.leap? ' (nhuận)':'');
+    cell.appendChild(solar); cell.appendChild(lunar);
+    modalGrid.appendChild(cell);
+  }
+}
+
+// make modal draggable
+(function makeDraggable(){
+  let isDown=false, startX=0, startY=0, startLeft=0, startTop=0;
+  modalHead.addEventListener('mousedown',(e)=>{
+    isDown=true;
+    const rect = modal.getBoundingClientRect();
+    startX=e.clientX; startY=e.clientY; startLeft=rect.left; startTop=rect.top;
+    document.body.style.userSelect='none';
+  });
+  window.addEventListener('mousemove',(e)=>{
+    if (!isDown) return;
+    const dx = e.clientX - startX, dy = e.clientY - startY;
+    modal.style.left = (startLeft + dx) + 'px';
+    modal.style.top = (startTop + dy) + 'px';
+    modal.style.transform = 'none';
+  });
+  window.addEventListener('mouseup',()=>{ isDown=false; document.body.style.userSelect='auto'; });
+})();
+
+/* ------------------------------
+ Lunar conversion functions (standard algorithm)
+ Implementation adapted from common JS implementations for solar<->lunar conversion.
+ Returns lunar date for given solar (DD,MM,YYYY)
+-------------------------------*/
+function INT(d){ return Math.floor(d); }
+
+function jdFromDate(dd,mm,yy){
+  var a = INT((14-mm)/12);
+  var y = yy+4800-a;
+  var m = mm + 12*a -3;
+  var jd = dd + INT((153*m+2)/5) + 365*y + INT(y/4) - INT(y/100) + INT(y/400) - 32045;
+  if (jd < 2299161){
+    jd = dd + INT((153*m+2)/5) + 365*y + INT(y/4) - 32083;
+  }
+  return jd;
+}
+function jdToDate(jd){
+  var a, b, c, d, e, m;
+  if (jd > 2299160){
+    a = jd + 32044;
+    b = INT((4*a+3)/146097);
+    c = a - INT((146097*b)/4);
+  } else {
+    b = 0;
+    c = jd + 32082;
+  }
+  d = INT((4*c+3)/1461);
+  e = c - INT(1461*d/4);
+  m = INT((5*e+2)/153);
+  var day = e - INT((153*m+2)/5) +1;
+  var month = m +3 -12*INT(m/10);
+  var year = b*100 + d - 4800 + INT(m/10);
+  return {day: day, month: month, year: year};
+}
+function NewMoon(k){
+  var T = k/1236.85;
+  var T2 = T*T;
+  var T3 = T2*T;
+  var dr = Math.PI/180;
+  var Jd1 = 2415020.75933 + 29.53058868*k + 0.0001178*T2 - 0.000000155*T3;
+  Jd1 += 0.00033*Math.sin((166.56+132.87*T-0.009173*T2)*dr);
+  var M = 359.2242 + 29.10535608*k - 0.0000333*T2 - 0.00000347*T3;
+  var Mpr = 306.0253 + 385.81691806*k + 0.0107306*T2 + 0.00001236*T3;
+  var F = 21.2964 + 390.67050646*k - 0.0016528*T2 - 0.00000239*T3;
+  var C1 = (0.1734 - 0.000393*T)*Math.sin(M*dr) + 0.0021*Math.sin(2*dr*M);
+  C1 -= 0.4068*Math.sin(Mpr*dr) + 0.0161*Math.sin(dr*2*Mpr);
+  C1 -= 0.0004*Math.sin(dr*3*Mpr);
+  C1 += 0.0104*Math.sin(dr*2*F) - 0.0051*Math.sin(dr*(M+Mpr));
+  C1 -= 0.0074*Math.sin(dr*(M-Mpr)) + 0.0004*Math.sin(dr*(2*F+M));
+  C1 -= 0.0004*Math.sin(dr*(2*F-M)) - 0.0006*Math.sin(dr*(2*F+Mpr));
+  C1 += 0.0010*Math.sin(dr*(2*F-Mpr)) + 0.0005*Math.sin(dr*(2*Mpr));
+  var deltat;
+  if (T < -11) deltat = 0.001 + 0.000839*T + 0.0002261*T2 - 0.00000845*T3 - 0.000000081*T*T3;
+  else deltat = -0.000278 + 0.000265*T + 0.000262*T2;
+  var JdNew = Jd1 + C1 - deltat;
+  return JdNew;
+}
+function SunLongitude(jdn){
+  var T = (jdn - 2451545.0) / 36525;
+  var T2 = T*T;
+  var dr = Math.PI/180;
+  var M = 357.52910 + 35999.05030*T - 0.0001559*T2 - 0.00000048*T*T2;
+  var L0 = 280.46645 + 36000.76983*T + 0.0003032*T2;
+  var DL = (1.914600 - 0.004817*T - 0.000014*T2)*Math.sin(M*dr);
+  DL += (0.019993 - 0.000101*T)*Math.sin(2*M*dr) + 0.000290*Math.sin(3*M*dr);
+  var L = L0 + DL;
+  L = L * dr;
+  L = L - Math.PI*2*(INT(L/(Math.PI*2)));
+  return INT(L / Math.PI * 6);
+}
+function getNewMoonDay(k, timeZone){
+  return INT(NewMoon(k) + 0.5 + timeZone/24);
+}
+function getLunarMonth11(yy, timeZone){
+  var off = jdFromDate(31,12,yy) - 2415021;
+  var k = INT(off/29.530588853);
+  var nm = getNewMoonDay(k, timeZone);
+  var sunLong = SunLongitude(nm, timeZone);
+  if (sunLong >= 9){
+    nm = getNewMoonDay(k-1, timeZone);
+  }
+  return nm;
+}
+function getLeapMonthOffset(a11, timeZone){
+  var k = INT((a11 - 2415021.076998695) / 29.530588853 + 0.5);
+  var last = 0;
+  var i = 1;
+  var arc = SunLongitude(getNewMoonDay(k+i, timeZone), timeZone);
+  do{
+    last = arc;
+    i++;
+    arc = SunLongitude(getNewMoonDay(k+i, timeZone), timeZone);
+  } while (arc != last && i < 14);
+  return i - 1;
+}
+function solar2lunar(yy, mm, dd, timeZone=7){
+  // returns {day,month,year,leap}
+  var dayNumber = jdFromDate(dd,mm,yy);
+  var k = INT((dayNumber - 2415021.076998695) / 29.530588853);
+  var monthStart = getNewMoonDay(k+1, timeZone);
+  if (monthStart > dayNumber){
+    monthStart = getNewMoonDay(k, timeZone);
+  }
+  var a11 = getLunarMonth11(yy, timeZone);
+  var b11 = a11;
+  var lunarYear;
+  if (a11 >= monthStart){
+    a11 = getLunarMonth11(yy-1, timeZone);
+    lunarYear = yy;
+  } else {
+    b11 = getLunarMonth11(yy+1, timeZone);
+    lunarYear = yy + 1;
+  }
+  var lunarDay = dayNumber - monthStart + 1;
+  var diff = INT((monthStart - a11)/29);
+  var lunarMonth = diff + 11;
+  var lunarLeap = false;
+  if (b11 - a11 > 365){
+    var leap = getLeapMonthOffset(a11, timeZone);
+    if (diff >= leap){
+      lunarMonth = diff + 10;
+      if (diff == leap) lunarLeap = true;
+    }
+  }
+  if (lunarMonth > 12) lunarMonth -= 12;
+  if (lunarMonth >= 11 && diff < 4) lunarYear -= 1;
+  return {day: lunarDay, month: lunarMonth, year: lunarYear, leap: lunarLeap};
+}
+
+/* ------------------------------
+ Bindings & initializations
+-------------------------------*/
+// initial compute linkage: call computeFeeInteractive whenever relevant fields changed (on blur or input)
+['tongTien','thucThu','giaBan','tyLePhi','von'].forEach(id=>{
+  document.getElementById(id).addEventListener('input', (e)=>{
+    // do not format now, just compute live using dataset.raw or typed value
+    computeFeeInteractive(e.target.id);
+  });
+  document.getElementById(id).addEventListener('blur', (e)=>{
+    // when leaving, format nicely
+    const raw = e.target.dataset.raw || e.target.value || '';
+    const n = parseNumberFromInput(raw);
+    if (!isNaN(n)) e.target.value = formatNumberDot(n);
+    computeFeeInteractive(e.target.id);
+  });
+});
+
+// safe eval on pressing enter in expr
+document.addEventListener('keydown', (e)=>{
+  if (e.key === 'Enter'){
+    calculate();
+  }
+});
+
+// modal month/year change
+modalMonth.addEventListener('change', renderModalCalendar);
+modalYear.addEventListener('change', renderModalCalendar);
+
+// initial render: hidden
+// End of script
+</script>
+<p style="
+  text-align: center;
+  font-size: 12px;
+  color: #888;
+  margin-top: 20px;
+">
+  © Copyright by Dungtrathai 2025
+</p>
+</body>
+</html>
